@@ -1,0 +1,51 @@
+plugins {
+	id 'groovy'
+	id 'com.github.johnrengelman.shadow' version '7.1.2'
+}
+
+group = 'com.hypermeter'
+version '0.1.5'
+
+sourceCompatibility = '11'
+targetCompatibility = '11'
+
+repositories {
+	mavenCentral()
+}
+
+configurations {
+	provided
+}
+
+dependencies {
+	provided "com.morpheusdata:morpheus-plugin-api:1.1.9"
+	provided "org.codehaus.groovy:groovy-all:3.0.10"
+	testImplementation "junit:junit:4.13.2"
+}
+
+sourceSets {
+	main {
+		compileClasspath += configurations.provided
+	}
+	test {
+		compileClasspath += configurations.provided
+		runtimeClasspath += configurations.provided
+	}
+}
+
+jar {
+	archiveBaseName = 'hypermeter-plugin'
+	manifest {
+		attributes(
+				'Plugin-Class': 'com.hypermeter.plugin.HypermeterPlugin',
+				'Plugin-Version': archiveVersion.get()
+		)
+	}
+}
+
+shadowJar {
+	archiveBaseName = 'hypermeter-plugin'
+	archiveClassifier = ''
+}
+
+tasks.assemble.dependsOn tasks.shadowJar
