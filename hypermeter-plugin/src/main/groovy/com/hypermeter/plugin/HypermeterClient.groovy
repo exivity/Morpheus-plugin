@@ -125,13 +125,28 @@ class HypermeterClient {
 		return session
 	}
 
+	/** Reads the session again, signing in again if it has expired. */
+	private synchronized Map refreshSession() {
+		Map session = fetchSession()
+		if (!session) {
+			login()
+			session = sessionInfo
+		}
+		return session
+	}
+
 	// ---------------------------------------------------------------- API
 
 	/** Finds the org whose URL name (for example "acme-corp") matches, and returns it. */
 	Map resolveOrganization(String urlIdentifier) {
-		Map session = ensureSession()
-		List tenants = session.tenants ?: []
+		List tenants = (ensureSession().tenants ?: []) as List
 		Map tenant = tenants.find { it.urlIdentifier?.equalsIgnoreCase(urlIdentifier) } as Map
+		if (!tenant) {
+			// The org list is kept from sign-in; access granted since then only shows up in a fresh one.
+			Map session = refreshSession()
+			tenants = (session.tenants ?: []) as List
+			tenant = tenants.find { it.urlIdentifier?.equalsIgnoreCase(urlIdentifier) } as Map
+		}
 		if (!tenant) {
 			String known = tenants.collect { it.urlIdentifier }.join(', ')
 			throw new HypermeterException("This account has no Hypermeter organization named '${urlIdentifier}'. Available: ${known ?: 'none'}.")
